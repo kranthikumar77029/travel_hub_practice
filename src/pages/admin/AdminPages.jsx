@@ -371,32 +371,117 @@ export function AdminDestinations() {
 // ========== HOTELS ==========
 export function AdminHotels() {
   const toast = useToast();
+  const [hotelList, setHotelList] = useState(hotels);
+  const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({ name: '', destination: destinations[0]?.name || '', stars: 4, roomTypes: 'Standard, Deluxe', facilities: 'WiFi, Restaurant, Parking' });
+
+  const openAdd = () => {
+    setEditingId(null);
+    setForm({ name: '', destination: destinations[0]?.name || '', stars: 4, roomTypes: 'Standard, Deluxe', facilities: 'WiFi, Restaurant, Parking' });
+    setShowModal(true);
+  };
+
+  const openEdit = (h) => {
+    setEditingId(h.id);
+    setForm({
+      name: h.name,
+      destination: h.destination,
+      stars: h.stars,
+      roomTypes: h.roomTypes.join(', '),
+      facilities: h.facilities.join(', '),
+    });
+    setShowModal(true);
+  };
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.destination.trim()) {
+      toast.error('Please enter hotel name and destination');
+      return;
+    }
+    const payload = {
+      id: editingId || Date.now(),
+      name: form.name.trim(),
+      destination: form.destination.trim(),
+      stars: Number(form.stars) || 4,
+      roomTypes: form.roomTypes.split(',').map(s => s.trim()).filter(Boolean),
+      facilities: form.facilities.split(',').map(s => s.trim()).filter(Boolean),
+    };
+    if (editingId) {
+      setHotelList(prev => prev.map(h => (h.id === editingId ? payload : h)));
+      toast.success('Hotel updated!');
+    } else {
+      setHotelList(prev => [payload, ...prev]);
+      toast.success('Hotel added!');
+    }
+    setShowModal(false);
+  };
+
+  const handleDelete = (id) => {
+    setHotelList(prev => prev.filter(h => h.id !== id));
+    toast.warning('Hotel deleted');
+  };
+
   return (
     <AdminLayout>
       <Breadcrumb items={[{ label: 'Admin' }, { label: 'Hotels' }]} />
       <div className="page-header">
         <h1 className="page-title">Hotels</h1>
-        <button className="btn btn-primary" onClick={() => toast.info('Hotel creation form')}><Plus size={18} /> Add Hotel</button>
+        <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Hotel</button>
       </div>
       <div className="card">
         <div className="table-wrapper">
           <table className="data-table">
             <thead><tr><th>Hotel Name</th><th>Destination</th><th>Stars</th><th>Room Types</th><th>Facilities</th><th>Actions</th></tr></thead>
             <tbody>
-              {hotels.map(h => (
+              {hotelList.map(h => (
                 <tr key={h.id}>
                   <td style={{ fontWeight: 700 }}>{h.name}</td>
                   <td>{h.destination}</td>
                   <td>{Array.from({ length: h.stars }).map((_, i) => <span key={i} style={{ color: '#F59E0B' }}>★</span>)}</td>
                   <td><div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>{h.roomTypes.map(r => <span key={r} className="badge badge-info">{r}</span>)}</div></td>
                   <td style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>{h.facilities.slice(0, 3).join(', ')}</td>
-                  <td><div style={{ display: 'flex', gap: 4 }}><button className="btn-icon btn-sm"><Edit2 size={15} /></button><button className="btn-icon btn-sm" style={{ color: 'var(--error)' }}><Trash2 size={15} /></button></div></td>
+                  <td><div style={{ display: 'flex', gap: 4 }}><button className="btn-icon btn-sm" onClick={() => openEdit(h)} title="Edit"><Edit2 size={15} /></button><button className="btn-icon btn-sm" onClick={() => handleDelete(h.id)} title="Delete" style={{ color: 'var(--error)' }}><Trash2 size={15} /></button></div></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editingId ? 'Edit Hotel' : 'Add New Hotel'}
+        footer={<><button type="button" className="btn btn-ghost" onClick={() => setShowModal(false)}>Cancel</button><button type="submit" form="hotel-form" className="btn btn-primary">{editingId ? 'Save Changes' : 'Add Hotel'}</button></>}
+      >
+        <form id="hotel-form" onSubmit={handleSave} style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <div className="form-group">
+            <label className="form-label">Hotel Name *</label>
+            <input className="form-input" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. The Snow Palace" required />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
+            <div className="form-group">
+              <label className="form-label">Destination *</label>
+              <select className="form-input" value={form.destination} onChange={e => setForm(f => ({ ...f, destination: e.target.value }))}>
+                {destinations.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Star Rating</label>
+              <select className="form-input" value={form.stars} onChange={e => setForm(f => ({ ...f, stars: Number(e.target.value) }))}>
+                {[1, 2, 3, 4, 5].map(s => <option key={s} value={s}>{s} Star{s > 1 ? 's' : ''}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Room Types (comma-separated)</label>
+            <input className="form-input" value={form.roomTypes} onChange={e => setForm(f => ({ ...f, roomTypes: e.target.value }))} placeholder="Standard, Deluxe, Suite" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Facilities (comma-separated)</label>
+            <input className="form-input" value={form.facilities} onChange={e => setForm(f => ({ ...f, facilities: e.target.value }))} placeholder="WiFi, Pool, Restaurant, Spa" />
+          </div>
+        </form>
+      </Modal>
     </AdminLayout>
   );
 }
@@ -404,37 +489,102 @@ export function AdminHotels() {
 // ========== TRANSPORT ==========
 export function AdminTransport() {
   const toast = useToast();
+  const [vehicleList, setVehicleList] = useState(vehicles);
+  const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({ type: 'Private Car', vehicle: '', capacity: 4 });
+
+  const openAdd = () => {
+    setEditingId(null);
+    setForm({ type: 'Private Car', vehicle: '', capacity: 4 });
+    setShowModal(true);
+  };
+
+  const openEdit = (v) => {
+    setEditingId(v.id);
+    setForm({ type: v.type, vehicle: v.vehicle, capacity: v.capacity });
+    setShowModal(true);
+  };
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    if (!form.type.trim() || !form.vehicle.trim()) {
+      toast.error('Please enter transport type and vehicle name');
+      return;
+    }
+    const payload = {
+      id: editingId || Date.now(),
+      type: form.type.trim(),
+      vehicle: form.vehicle.trim(),
+      capacity: Math.max(1, Number(form.capacity) || 1),
+    };
+    if (editingId) {
+      setVehicleList(prev => prev.map(v => (v.id === editingId ? payload : v)));
+      toast.success('Vehicle updated!');
+    } else {
+      setVehicleList(prev => [payload, ...prev]);
+      toast.success('Vehicle added!');
+    }
+    setShowModal(false);
+  };
+
+  const handleDelete = (id) => {
+    setVehicleList(prev => prev.filter(v => v.id !== id));
+    toast.warning('Vehicle deleted');
+  };
+
   return (
     <AdminLayout>
       <Breadcrumb items={[{ label: 'Admin' }, { label: 'Transportation' }]} />
       <div className="page-header">
         <h1 className="page-title">Transportation</h1>
-        <button className="btn btn-primary" onClick={() => toast.info('Vehicle form')}><Plus size={18} /> Add Vehicle</button>
+        <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Vehicle</button>
       </div>
       <div className="card">
         <div className="table-wrapper">
           <table className="data-table">
             <thead><tr><th>Transport Type</th><th>Vehicle</th><th>Capacity</th><th>Actions</th></tr></thead>
             <tbody>
-              {vehicles.map(v => (
+              {vehicleList.map(v => (
                 <tr key={v.id}>
                   <td style={{ fontWeight: 700 }}>{v.type}</td>
                   <td>{v.vehicle}</td>
                   <td>{v.capacity} persons</td>
-                  <td><div style={{ display: 'flex', gap: 4 }}><button className="btn-icon btn-sm"><Edit2 size={15} /></button><button className="btn-icon btn-sm" style={{ color: 'var(--error)' }}><Trash2 size={15} /></button></div></td>
+                  <td><div style={{ display: 'flex', gap: 4 }}><button className="btn-icon btn-sm" onClick={() => openEdit(v)} title="Edit"><Edit2 size={15} /></button><button className="btn-icon btn-sm" onClick={() => handleDelete(v.id)} title="Delete" style={{ color: 'var(--error)' }}><Trash2 size={15} /></button></div></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editingId ? 'Edit Vehicle' : 'Add New Vehicle'}
+        footer={<><button type="button" className="btn btn-ghost" onClick={() => setShowModal(false)}>Cancel</button><button type="submit" form="vehicle-form" className="btn btn-primary">{editingId ? 'Save Changes' : 'Add Vehicle'}</button></>}
+      >
+        <form id="vehicle-form" onSubmit={handleSave} style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <div className="form-group">
+            <label className="form-label">Transport Type *</label>
+            <select className="form-input" value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}>
+              {['Private Car', 'Flight + Cab', 'Train + Cab', 'Bus', 'Tempo Traveller', 'Flight'].map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Vehicle Model / Description *</label>
+            <input className="form-input" value={form.vehicle} onChange={e => setForm(f => ({ ...f, vehicle: e.target.value }))} placeholder="e.g. Luxury SUV / Innova Crysta" required />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Seating Capacity *</label>
+            <input className="form-input" type="number" min={1} max={100} value={form.capacity} onChange={e => setForm(f => ({ ...f, capacity: e.target.value }))} required />
+          </div>
+        </form>
+      </Modal>
     </AdminLayout>
   );
 }
 
 // ========== MEALS ==========
 export function AdminMeals() {
-  const meals = [
+  const initialMeals = [
     { id: 1, name: 'Mountain Breakfast Combo', type: 'Breakfast', items: 'Eggs, Toast, Butter, Jam, Tea/Coffee', packages: 5 },
     { id: 2, name: 'Kerala Sadhya', type: 'Lunch', items: 'Rice, Sambar, Rasam, Avial, Payasam', packages: 3 },
     { id: 3, name: 'Rajasthani Dinner Thali', type: 'Dinner', items: 'Dal Baati Churma, Gatte ki Sabzi, Roti, Rice', packages: 4 },
@@ -442,64 +592,202 @@ export function AdminMeals() {
     { id: 5, name: 'Kashmiri Wazwan', type: 'Dinner', items: 'Rogan Josh, Yakhni, Tabak Maaz, Kahwa', packages: 2 },
   ];
   const toast = useToast();
+  const [mealList, setMealList] = useState(initialMeals);
+  const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({ name: '', type: 'Breakfast', items: '', packages: 1 });
+
+  const openAdd = () => {
+    setEditingId(null);
+    setForm({ name: '', type: 'Breakfast', items: '', packages: 1 });
+    setShowModal(true);
+  };
+
+  const openEdit = (m) => {
+    setEditingId(m.id);
+    setForm({ name: m.name, type: m.type, items: m.items, packages: m.packages });
+    setShowModal(true);
+  };
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.items.trim()) {
+      toast.error('Please enter meal plan name and included items');
+      return;
+    }
+    const payload = {
+      id: editingId || Date.now(),
+      name: form.name.trim(),
+      type: form.type,
+      items: form.items.trim(),
+      packages: Math.max(0, Number(form.packages) || 0),
+    };
+    if (editingId) {
+      setMealList(prev => prev.map(m => (m.id === editingId ? payload : m)));
+      toast.success('Meal plan updated!');
+    } else {
+      setMealList(prev => [payload, ...prev]);
+      toast.success('Meal plan added!');
+    }
+    setShowModal(false);
+  };
+
+  const handleDelete = (id) => {
+    setMealList(prev => prev.filter(m => m.id !== id));
+    toast.warning('Meal plan deleted');
+  };
 
   return (
     <AdminLayout>
       <Breadcrumb items={[{ label: 'Admin' }, { label: 'Meals & Food' }]} />
       <div className="page-header">
         <h1 className="page-title">Meals & Food Management</h1>
-        <button className="btn btn-primary" onClick={() => toast.info('Meal form')}><Plus size={18} /> Add Meal Plan</button>
+        <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Meal Plan</button>
       </div>
       <div className="card">
         <div className="table-wrapper">
           <table className="data-table">
             <thead><tr><th>Meal Name</th><th>Type</th><th>Items</th><th>Used in Packages</th><th>Actions</th></tr></thead>
             <tbody>
-              {meals.map(m => (
+              {mealList.map(m => (
                 <tr key={m.id}>
                   <td style={{ fontWeight: 700 }}>{m.name}</td>
                   <td><span className={`badge ${m.type === 'Breakfast' ? 'badge-info' : m.type === 'Lunch' ? 'badge-warning' : 'badge-primary'}`}>{m.type}</span></td>
                   <td style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', maxWidth: 240 }}>{m.items}</td>
                   <td>{m.packages}</td>
-                  <td><div style={{ display: 'flex', gap: 4 }}><button className="btn-icon btn-sm"><Edit2 size={15} /></button><button className="btn-icon btn-sm" style={{ color: 'var(--error)' }}><Trash2 size={15} /></button></div></td>
+                  <td><div style={{ display: 'flex', gap: 4 }}><button className="btn-icon btn-sm" onClick={() => openEdit(m)} title="Edit"><Edit2 size={15} /></button><button className="btn-icon btn-sm" onClick={() => handleDelete(m.id)} title="Delete" style={{ color: 'var(--error)' }}><Trash2 size={15} /></button></div></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editingId ? 'Edit Meal Plan' : 'Add Meal Plan'}
+        footer={<><button type="button" className="btn btn-ghost" onClick={() => setShowModal(false)}>Cancel</button><button type="submit" form="meal-form" className="btn btn-primary">{editingId ? 'Save Changes' : 'Add Meal Plan'}</button></>}
+      >
+        <form id="meal-form" onSubmit={handleSave} style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <div className="form-group">
+            <label className="form-label">Meal Plan Name *</label>
+            <input className="form-input" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Himalayan Breakfast Buffet" required />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
+            <div className="form-group">
+              <label className="form-label">Meal Type *</label>
+              <select className="form-input" value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}>
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Dinner">Dinner</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Packages Count</label>
+              <input className="form-input" type="number" min={0} value={form.packages} onChange={e => setForm(f => ({ ...f, packages: e.target.value }))} />
+            </div>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Menu Items *</label>
+            <textarea className="form-input" rows={3} value={form.items} onChange={e => setForm(f => ({ ...f, items: e.target.value }))} placeholder="e.g. Paratha, Curd, Poha, Tea/Coffee, Fresh Fruits" required />
+          </div>
+        </form>
+      </Modal>
     </AdminLayout>
   );
 }
 
 // ========== SIGHTSEEING ==========
 export function AdminSightseeing() {
-  const spots = packages.flatMap(p => p.sightseeing.map(s => ({ ...s, destination: p.destination }))).slice(0, 12);
+  const initialSpots = packages.flatMap(p => p.sightseeing.map((s, idx) => ({ id: `${p.id}-${idx}`, ...s, destination: p.destination }))).slice(0, 12);
   const toast = useToast();
+  const [spotList, setSpotList] = useState(initialSpots);
+  const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({ name: '', destination: destinations[0]?.name || '', description: '' });
+
+  const openAdd = () => {
+    setEditingId(null);
+    setForm({ name: '', destination: destinations[0]?.name || '', description: '' });
+    setShowModal(true);
+  };
+
+  const openEdit = (s) => {
+    setEditingId(s.id);
+    setForm({ name: s.name, destination: s.destination, description: s.description });
+    setShowModal(true);
+  };
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.destination.trim() || !form.description.trim()) {
+      toast.error('Please fill in all sightseeing location fields');
+      return;
+    }
+    const payload = {
+      id: editingId || `spot-${Date.now()}`,
+      name: form.name.trim(),
+      destination: form.destination.trim(),
+      description: form.description.trim(),
+    };
+    if (editingId) {
+      setSpotList(prev => prev.map(s => (s.id === editingId ? payload : s)));
+      toast.success('Sightseeing location updated!');
+    } else {
+      setSpotList(prev => [payload, ...prev]);
+      toast.success('Sightseeing location added!');
+    }
+    setShowModal(false);
+  };
+
+  const handleDelete = (id) => {
+    setSpotList(prev => prev.filter(s => s.id !== id));
+    toast.warning('Sightseeing location deleted');
+  };
+
   return (
     <AdminLayout>
       <Breadcrumb items={[{ label: 'Admin' }, { label: 'Sightseeing' }]} />
       <div className="page-header">
         <h1 className="page-title">Sightseeing Locations</h1>
-        <button className="btn btn-primary" onClick={() => toast.info('Add sightseeing form')}><Plus size={18} /> Add Location</button>
+        <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Location</button>
       </div>
       <div className="card">
         <div className="table-wrapper">
           <table className="data-table">
             <thead><tr><th>Location Name</th><th>Destination</th><th>Description</th><th>Actions</th></tr></thead>
             <tbody>
-              {spots.map((s, i) => (
-                <tr key={i}>
+              {spotList.map((s) => (
+                <tr key={s.id}>
                   <td style={{ fontWeight: 700 }}>{s.name}</td>
                   <td><span className="badge badge-primary">{s.destination}</span></td>
                   <td style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', maxWidth: 300 }}>{s.description}</td>
-                  <td><div style={{ display: 'flex', gap: 4 }}><button className="btn-icon btn-sm"><Edit2 size={15} /></button><button className="btn-icon btn-sm" style={{ color: 'var(--error)' }}><Trash2 size={15} /></button></div></td>
+                  <td><div style={{ display: 'flex', gap: 4 }}><button className="btn-icon btn-sm" onClick={() => openEdit(s)} title="Edit"><Edit2 size={15} /></button><button className="btn-icon btn-sm" onClick={() => handleDelete(s.id)} title="Delete" style={{ color: 'var(--error)' }}><Trash2 size={15} /></button></div></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editingId ? 'Edit Sightseeing Location' : 'Add Sightseeing Location'}
+        footer={<><button type="button" className="btn btn-ghost" onClick={() => setShowModal(false)}>Cancel</button><button type="submit" form="sightseeing-form" className="btn btn-primary">{editingId ? 'Save Changes' : 'Add Location'}</button></>}
+      >
+        <form id="sightseeing-form" onSubmit={handleSave} style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <div className="form-group">
+            <label className="form-label">Location Name *</label>
+            <input className="form-input" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Solang Valley" required />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Destination *</label>
+            <select className="form-input" value={form.destination} onChange={e => setForm(f => ({ ...f, destination: e.target.value }))}>
+              {destinations.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+            </select>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Description *</label>
+            <textarea className="form-input" rows={3} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Brief description of the sightseeing spot" required />
+          </div>
+        </form>
+      </Modal>
     </AdminLayout>
   );
 }
