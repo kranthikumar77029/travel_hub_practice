@@ -1,16 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from packages_service.app.database.connection import get_db
-
-from packages_service.app.models.location import Location
-from packages_service.app.models.destination import Destination
 
 from packages_service.app.schemas.location import (
     LocationCreate,
     LocationResponse,
     LocationListResponse,
 )
+
+from packages_service.app.services.location_service import location_service
+
 
 router = APIRouter(
     prefix="/locations",
@@ -28,36 +29,13 @@ def create_location(
     location_data: LocationCreate,
     db: Session = Depends(get_db),
 ):
-    destination = db.query(Destination).filter(
-        Destination.id == location_data.destination_id
-    ).first()
-
-    if not destination:
-        raise HTTPException(
-            status_code=404,
-            detail="Destination not found",
-        )
-
-    location = Location(**location_data.model_dump())
-
-    db.add(location)
-    db.commit()
-    db.refresh(location)
-
-    return location
+    return location_service.create_location(db, location_data)
 
 
 # GET ALL LOCATIONS
 @router.get("/", response_model=LocationListResponse)
 def get_locations(db: Session = Depends(get_db)):
-    total_locations = db.query(Location).count()
-
-    locations = db.query(Location).all()
-
-    return {
-        "totalLocations": total_locations,
-        "locations": locations,
-    }
+    return location_service.get_locations(db)
 
 
 # GET LOCATIONS BY DESTINATION
@@ -69,24 +47,10 @@ def get_locations_by_destination(
     destination_id: int,
     db: Session = Depends(get_db),
 ):
-    destination = db.query(Destination).filter(
-        Destination.id == destination_id
-    ).first()
-
-    if not destination:
-        raise HTTPException(
-            status_code=404,
-            detail="Destination not found",
-        )
-
-    locations = db.query(Location).filter(
-        Location.destination_id == destination_id
-    ).all()
-
-    return {
-        "totalLocations": len(locations),
-        "locations": locations,
-    }
+    return location_service.get_locations_by_destination(
+        db,
+        destination_id,
+    )
 
 
 # GET LOCATION BY ID
@@ -95,17 +59,7 @@ def get_location(
     location_id: int,
     db: Session = Depends(get_db),
 ):
-    location = db.query(Location).filter(
-        Location.id == location_id
-    ).first()
-
-    if not location:
-        raise HTTPException(
-            status_code=404,
-            detail="Location not found",
-        )
-
-    return location
+    return location_service.get_location(db, location_id)
 
 
 # UPDATE LOCATION
@@ -115,33 +69,11 @@ def update_location(
     location_data: LocationCreate,
     db: Session = Depends(get_db),
 ):
-    location = db.query(Location).filter(
-        Location.id == location_id
-    ).first()
-
-    if not location:
-        raise HTTPException(
-            status_code=404,
-            detail="Location not found",
-        )
-
-    destination = db.query(Destination).filter(
-        Destination.id == location_data.destination_id
-    ).first()
-
-    if not destination:
-        raise HTTPException(
-            status_code=404,
-            detail="Destination not found",
-        )
-
-    for key, value in location_data.model_dump().items():
-        setattr(location, key, value)
-
-    db.commit()
-    db.refresh(location)
-
-    return location
+    return location_service.update_location(
+        db,
+        location_id,
+        location_data,
+    )
 
 
 # DELETE LOCATION
@@ -150,20 +82,4 @@ def delete_location(
     location_id: int,
     db: Session = Depends(get_db),
 ):
-    location = db.query(Location).filter(
-        Location.id == location_id
-    ).first()
-
-    if not location:
-        raise HTTPException(
-            status_code=404,
-            detail="Location not found",
-        )
-
-    db.delete(location)
-    db.commit()
-
-    return {
-        "message": "Location deleted successfully",
-        "locationId": location_id,
-    }
+    return location_service.delete_location(db, location_id)

@@ -1,15 +1,9 @@
 
-from fastapi import (
-    APIRouter,
-    Depends,
-    HTTPException,
-    status,
-)
+from fastapi import APIRouter, Depends, status
 
 from sqlalchemy.orm import Session
 
 from packages_service.app.database.connection import get_db
-from packages_service.app.models.destination import Destination
 
 from packages_service.app.schemas.destination import (
     DestinationCreate,
@@ -17,10 +11,14 @@ from packages_service.app.schemas.destination import (
     DestinationListResponse,
 )
 
+from packages_service.app.services.destination_service import (
+    destination_service,
+)
+
 
 router = APIRouter(
     prefix="/destinations",
-    tags=["Destinations"]
+    tags=["Destinations"],
 )
 
 
@@ -31,22 +29,17 @@ router = APIRouter(
 @router.post(
     "/",
     response_model=DestinationResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
 )
 def create_destination(
     destination_data: DestinationCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
 
-    destination = Destination(
-        **destination_data.model_dump()
+    return destination_service.create_destination(
+        db,
+        destination_data,
     )
-
-    db.add(destination)
-    db.commit()
-    db.refresh(destination)
-
-    return destination
 
 
 # ==========================================
@@ -55,24 +48,13 @@ def create_destination(
 
 @router.get(
     "/",
-    response_model=DestinationListResponse
+    response_model=DestinationListResponse,
 )
 def get_destinations(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
 
-    total_destinations = (
-        db.query(Destination).count()
-    )
-
-    destinations = (
-        db.query(Destination).all()
-    )
-
-    return {
-        "totalDestinations": total_destinations,
-        "destinations": destinations
-    }
+    return destination_service.get_destinations(db)
 
 
 # ==========================================
@@ -81,26 +63,17 @@ def get_destinations(
 
 @router.get(
     "/{destination_id}",
-    response_model=DestinationResponse
+    response_model=DestinationResponse,
 )
 def get_destination(
     destination_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
 
-    destination = (
-        db.query(Destination)
-        .filter(Destination.id == destination_id)
-        .first()
+    return destination_service.get_destination(
+        db,
+        destination_id,
     )
-
-    if destination is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Destination not found"
-        )
-
-    return destination
 
 
 # ==========================================
@@ -109,35 +82,19 @@ def get_destination(
 
 @router.put(
     "/{destination_id}",
-    response_model=DestinationResponse
+    response_model=DestinationResponse,
 )
 def update_destination(
     destination_id: int,
     destination_data: DestinationCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
 
-    destination = (
-        db.query(Destination)
-        .filter(Destination.id == destination_id)
-        .first()
+    return destination_service.update_destination(
+        db,
+        destination_id,
+        destination_data,
     )
-
-    if destination is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Destination not found"
-        )
-
-    update_data = destination_data.model_dump()
-
-    for field, value in update_data.items():
-        setattr(destination, field, value)
-
-    db.commit()
-    db.refresh(destination)
-
-    return destination
 
 
 # ==========================================
@@ -147,25 +104,10 @@ def update_destination(
 @router.delete("/{destination_id}")
 def delete_destination(
     destination_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
 
-    destination = (
-        db.query(Destination)
-        .filter(Destination.id == destination_id)
-        .first()
+    return destination_service.delete_destination(
+        db,
+        destination_id,
     )
-
-    if destination is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Destination not found"
-        )
-
-    db.delete(destination)
-    db.commit()
-
-    return {
-        "message": "Destination deleted successfully",
-        "destinationId": destination_id
-    }

@@ -1,13 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from packages_service.app.database.connection import get_db
-from packages_service.app.models.vehicle import Vehicle
+
 from packages_service.app.schemas.vehicle import (
     VehicleCreate,
     VehicleResponse,
     VehicleListResponse,
 )
+
+from packages_service.app.services.vehicle_service import (
+    vehicle_service,
+)
+
 
 router = APIRouter(
     prefix="/vehicles",
@@ -25,25 +31,13 @@ def create_vehicle(
     vehicle_data: VehicleCreate,
     db: Session = Depends(get_db),
 ):
-    vehicle = Vehicle(**vehicle_data.model_dump())
-
-    db.add(vehicle)
-    db.commit()
-    db.refresh(vehicle)
-
-    return vehicle
+    return vehicle_service.create_vehicle(db, vehicle_data)
 
 
 # GET ALL VEHICLES
 @router.get("/", response_model=VehicleListResponse)
 def get_vehicles(db: Session = Depends(get_db)):
-    total_vehicles = db.query(Vehicle).count()
-    vehicles = db.query(Vehicle).all()
-
-    return {
-        "totalVehicles": total_vehicles,
-        "vehicles": vehicles,
-    }
+    return vehicle_service.get_vehicles(db)
 
 
 # GET VEHICLE BY ID
@@ -52,17 +46,7 @@ def get_vehicle(
     vehicle_id: int,
     db: Session = Depends(get_db),
 ):
-    vehicle = db.query(Vehicle).filter(
-        Vehicle.id == vehicle_id
-    ).first()
-
-    if not vehicle:
-        raise HTTPException(
-            status_code=404,
-            detail="Vehicle not found",
-        )
-
-    return vehicle
+    return vehicle_service.get_vehicle(db, vehicle_id)
 
 
 # UPDATE VEHICLE
@@ -72,23 +56,11 @@ def update_vehicle(
     vehicle_data: VehicleCreate,
     db: Session = Depends(get_db),
 ):
-    vehicle = db.query(Vehicle).filter(
-        Vehicle.id == vehicle_id
-    ).first()
-
-    if not vehicle:
-        raise HTTPException(
-            status_code=404,
-            detail="Vehicle not found",
-        )
-
-    for key, value in vehicle_data.model_dump().items():
-        setattr(vehicle, key, value)
-
-    db.commit()
-    db.refresh(vehicle)
-
-    return vehicle
+    return vehicle_service.update_vehicle(
+        db,
+        vehicle_id,
+        vehicle_data,
+    )
 
 
 # DELETE VEHICLE
@@ -97,20 +69,4 @@ def delete_vehicle(
     vehicle_id: int,
     db: Session = Depends(get_db),
 ):
-    vehicle = db.query(Vehicle).filter(
-        Vehicle.id == vehicle_id
-    ).first()
-
-    if not vehicle:
-        raise HTTPException(
-            status_code=404,
-            detail="Vehicle not found",
-        )
-
-    db.delete(vehicle)
-    db.commit()
-
-    return {
-        "message": "Vehicle deleted successfully",
-        "vehicleId": vehicle_id,
-    }
+    return vehicle_service.delete_vehicle(db, vehicle_id)

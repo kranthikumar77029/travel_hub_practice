@@ -1,15 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from packages_service.app.database.connection import get_db
-from packages_service.app.models.hotel import Hotel
-from packages_service.app.models.destination import Destination
 
 from packages_service.app.schemas.hotel import (
     HotelCreate,
     HotelResponse,
     HotelListResponse,
 )
+
+from packages_service.app.services.hotel_service import hotel_service
+
 
 router = APIRouter(
     prefix="/hotels",
@@ -27,35 +29,13 @@ def create_hotel(
     hotel_data: HotelCreate,
     db: Session = Depends(get_db),
 ):
-    destination = db.query(Destination).filter(
-        Destination.id == hotel_data.destination_id
-    ).first()
-
-    if not destination:
-        raise HTTPException(
-            status_code=404,
-            detail="Destination not found",
-        )
-
-    hotel = Hotel(**hotel_data.model_dump())
-
-    db.add(hotel)
-    db.commit()
-    db.refresh(hotel)
-
-    return hotel
+    return hotel_service.create_hotel(db, hotel_data)
 
 
 # GET ALL HOTELS
 @router.get("/", response_model=HotelListResponse)
 def get_hotels(db: Session = Depends(get_db)):
-    total_hotels = db.query(Hotel).count()
-    hotels = db.query(Hotel).all()
-
-    return {
-        "totalHotels": total_hotels,
-        "hotels": hotels,
-    }
+    return hotel_service.get_hotels(db)
 
 
 # GET HOTEL BY ID
@@ -64,17 +44,7 @@ def get_hotel(
     hotel_id: int,
     db: Session = Depends(get_db),
 ):
-    hotel = db.query(Hotel).filter(
-        Hotel.id == hotel_id
-    ).first()
-
-    if not hotel:
-        raise HTTPException(
-            status_code=404,
-            detail="Hotel not found",
-        )
-
-    return hotel
+    return hotel_service.get_hotel(db, hotel_id)
 
 
 # UPDATE HOTEL
@@ -84,33 +54,11 @@ def update_hotel(
     hotel_data: HotelCreate,
     db: Session = Depends(get_db),
 ):
-    hotel = db.query(Hotel).filter(
-        Hotel.id == hotel_id
-    ).first()
-
-    if not hotel:
-        raise HTTPException(
-            status_code=404,
-            detail="Hotel not found",
-        )
-
-    destination = db.query(Destination).filter(
-        Destination.id == hotel_data.destination_id
-    ).first()
-
-    if not destination:
-        raise HTTPException(
-            status_code=404,
-            detail="Destination not found",
-        )
-
-    for key, value in hotel_data.model_dump().items():
-        setattr(hotel, key, value)
-
-    db.commit()
-    db.refresh(hotel)
-
-    return hotel
+    return hotel_service.update_hotel(
+        db,
+        hotel_id,
+        hotel_data,
+    )
 
 
 # DELETE HOTEL
@@ -119,20 +67,4 @@ def delete_hotel(
     hotel_id: int,
     db: Session = Depends(get_db),
 ):
-    hotel = db.query(Hotel).filter(
-        Hotel.id == hotel_id
-    ).first()
-
-    if not hotel:
-        raise HTTPException(
-            status_code=404,
-            detail="Hotel not found",
-        )
-
-    db.delete(hotel)
-    db.commit()
-
-    return {
-        "message": "Hotel deleted successfully",
-        "hotelId": hotel_id,
-    }
+    return hotel_service.delete_hotel(db, hotel_id)
