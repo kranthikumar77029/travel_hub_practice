@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+packages_env/
+travel_hub_environment/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Testing and logs
+.pytest_cache/
+.coverage
+*.log
+
+# IDE
+.vscode/

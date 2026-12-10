@@ -1,0 +1,1 @@
+ in admin portal in hotels add hotel form and in transportaion add vechile form and in meala&food add meal plan form and in sight seeing add location form  are missing add those things
