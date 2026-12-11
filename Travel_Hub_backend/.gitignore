@@ -21,3 +21,15 @@ travel_hub_environment/
 
 # IDE
 .vscode/
+# Python virtual environment
+travelhub_env/
+packages_env/
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
