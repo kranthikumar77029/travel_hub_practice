@@ -38,12 +38,13 @@ class DestinationResponse(DestinationCreate):
 
 class DestinationListResponse(BaseModel):
 
-    total_destinations: int = Field(
-        alias="totalDestinations"
-    )
+    totalDestinations: int
+    page: int
+    pageSize: int
+    totalPages: int
 
     destinations: list[DestinationResponse]
 
     model_config = ConfigDict(
-        populate_by_name=True
+        from_attributes=True
     )

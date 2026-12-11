@@ -19,16 +19,31 @@ class DestinationService:
         return self.repository.create(db, data)
 
     # GET ALL DESTINATIONS
-    def get_destinations(self, db):
 
-        total_destinations = self.repository.count(db)
+def get_destinations(
+    self,
+    db,
+    page=1,
+    page_size=10,
+    name=None,
+    state=None,
+):
 
-        destinations = self.repository.get_all(db)
+    result = self.repository.get_filtered_destinations(
+        db=db,
+        page=page,
+        page_size=page_size,
+        name=name,
+        state=state,
+    )
 
-        return {
-            "totalDestinations": total_destinations,
-            "destinations": destinations,
-        }
+    return {
+        "totalDestinations": result["total"],
+        "page": result["page"],
+        "pageSize": result["pageSize"],
+        "totalPages": result["totalPages"],
+        "destinations": result["records"],
+    }
 
     # GET DESTINATION BY ID
     def get_destination(self, db, destination_id):

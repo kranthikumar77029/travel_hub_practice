@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status,Query
 
 from sqlalchemy.orm import Session
 
@@ -46,16 +46,21 @@ def create_destination(
 # GET ALL DESTINATIONS
 # ==========================================
 
-@router.get(
-    "/",
-    response_model=DestinationListResponse,
-)
+@router.get("/", response_model=DestinationListResponse)
 def get_destinations(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
+    name: str | None = Query(default=None),
+    state: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
-
-    return destination_service.get_destinations(db)
-
+    return destination_service.get_destinations(
+        db=db,
+        page=page,
+        page_size=page_size,
+        name=name,
+        state=state,
+    )
 
 # ==========================================
 # GET DESTINATION BY ID

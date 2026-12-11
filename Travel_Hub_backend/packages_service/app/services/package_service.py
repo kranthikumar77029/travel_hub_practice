@@ -29,15 +29,42 @@ class PackageService:
         return self.repository.create(db, data)
 
     # GET ALL PACKAGES
-    def get_packages(self, db):
-        total_packages = self.repository.count(db)
 
-        packages = self.repository.get_all(db)
+    # GET FILTERED AND PAGINATED PACKAGES
+    def get_packages(
+        self,
+        db,
+        page=1,
+        page_size=10,
+        search=None,
+        category=None,
+        status=None,
+        featured=None,
+        best_seller=None,
+        min_price=None,
+        max_price=None,
+    ):
+        result = self.repository.get_filtered_packages(
+            db=db,
+            page=page,
+            page_size=page_size,
+            search=search,
+            category=category,
+            status=status,
+            featured=featured,
+            best_seller=best_seller,
+            min_price=min_price,
+            max_price=max_price,
+        )
 
         return {
-            "totalPackages": total_packages,
-            "packages": packages,
+            "totalPackages": result["total"],
+            "page": result["page"],
+            "pageSize": result["pageSize"],
+            "totalPages": result["totalPages"],
+            "packages": result["records"],
         }
+
 
     # GET PACKAGE BY ID
     def get_package(self, db, package_id):

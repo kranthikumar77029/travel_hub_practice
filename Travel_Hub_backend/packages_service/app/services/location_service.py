@@ -41,14 +41,29 @@ class LocationService:
         return self.repository.create(db, data)
 
     # GET ALL LOCATIONS
-    def get_locations(self, db):
-        total_locations = self.repository.count(db)
-        locations = self.repository.get_all(db)
 
-        return {
-            "totalLocations": total_locations,
-            "locations": locations,
-        }
+def get_locations(
+    self,
+    db,
+    page=1,
+    page_size=10,
+    search=None,
+):
+    result = self.repository.get_filtered_locations(
+        db=db,
+        page=page,
+        page_size=page_size,
+        search=search,
+    )
+
+    return {
+        "totalLocations": result["total"],
+        "page": result["page"],
+        "pageSize": result["pageSize"],
+        "totalPages": result["totalPages"],
+        "locations": result["records"],
+    }
+
 
     # GET LOCATIONS BY DESTINATION
     def get_locations_by_destination(self, db, destination_id: int):

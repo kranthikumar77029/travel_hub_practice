@@ -24,8 +24,10 @@ class VehicleResponse(VehicleCreate):
     created_at: datetime = Field(alias="createdAt")
 
 
-class VehicleListResponse(BaseModel):
-    total_vehicles: int = Field(alias="totalVehicles")
-    vehicles: list[VehicleResponse]
 
-    model_config = ConfigDict(populate_by_name=True)
+class VehicleListResponse(BaseModel):
+    totalVehicles: int
+    page: int
+    pageSize: int
+    totalPages: int
+    vehicles: list[VehicleResponse]

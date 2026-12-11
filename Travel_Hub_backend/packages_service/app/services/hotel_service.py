@@ -41,14 +41,29 @@ class HotelService:
         return self.repository.create(db, data)
 
     # GET ALL HOTELS
-    def get_hotels(self, db):
-        total_hotels = self.repository.count(db)
-        hotels = self.repository.get_all(db)
+ 
+def get_hotels(
+    self,
+    db,
+    page=1,
+    page_size=10,
+    search=None,
+):
+    result = self.repository.get_filtered_hotels(
+        db=db,
+        page=page,
+        page_size=page_size,
+        search=search,
+    )
 
-        return {
-            "totalHotels": total_hotels,
-            "hotels": hotels,
-        }
+    return {
+        "totalHotels": result["total"],
+        "page": result["page"],
+        "pageSize": result["pageSize"],
+        "totalPages": result["totalPages"],
+        "hotels": result["records"],
+    }
+
 
     # GET HOTEL BY ID
     def get_hotel(self, db, hotel_id: int):

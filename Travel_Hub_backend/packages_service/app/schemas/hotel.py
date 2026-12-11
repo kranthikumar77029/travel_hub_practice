@@ -36,8 +36,10 @@ class HotelResponse(HotelCreate):
     created_at: datetime = Field(alias="createdAt")
 
 
-class HotelListResponse(BaseModel):
-    total_hotels: int = Field(alias="totalHotels")
-    hotels: list[HotelResponse]
 
-    model_config = ConfigDict(populate_by_name=True)
+class HotelListResponse(BaseModel):
+    totalHotels: int
+    page: int
+    pageSize: int
+    totalPages: int
+    hotels: list[HotelResponse]

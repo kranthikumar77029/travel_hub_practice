@@ -79,11 +79,12 @@ class PackageResponse(PackageCreate):
     id: int
     created_at: datetime = Field(alias="createdAt")
 
-class PackageListResponse(BaseModel):
 
-    total_packages: int = Field(alias="totalPackages")
+class PackageListResponse(BaseModel):
+    totalPackages: int
+    page: int
+    pageSize: int
+    totalPages: int
     packages: list[PackageResponse]
 
-    model_config = ConfigDict(
-        populate_by_name=True
-    )
+    model_config = ConfigDict(from_attributes=True)

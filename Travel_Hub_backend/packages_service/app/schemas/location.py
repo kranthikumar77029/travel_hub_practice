@@ -27,9 +27,10 @@ class LocationResponse(LocationCreate):
     created_at: datetime = Field(alias="createdAt")
 
 
+
 class LocationListResponse(BaseModel):
-    total_locations: int = Field(alias="totalLocations")
-
+    totalLocations: int
+    page: int
+    pageSize: int
+    totalPages: int
     locations: list[LocationResponse]
-
-    model_config = ConfigDict(populate_by_name=True)

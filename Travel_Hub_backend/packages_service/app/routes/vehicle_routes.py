@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status,Query
 from sqlalchemy.orm import Session
 
 from packages_service.app.database.connection import get_db
@@ -35,9 +35,19 @@ def create_vehicle(
 
 
 # GET ALL VEHICLES
+
 @router.get("/", response_model=VehicleListResponse)
-def get_vehicles(db: Session = Depends(get_db)):
-    return vehicle_service.get_vehicles(db)
+def get_vehicles(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    return vehicle_service.get_vehicles(
+        db=db,
+        page=page,
+        page_size=page_size,
+    )
+
 
 
 # GET VEHICLE BY ID

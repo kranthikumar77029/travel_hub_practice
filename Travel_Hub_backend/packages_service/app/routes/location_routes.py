@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status,Query
 from sqlalchemy.orm import Session
 
 from packages_service.app.database.connection import get_db
@@ -33,9 +33,20 @@ def create_location(
 
 
 # GET ALL LOCATIONS
+
 @router.get("/", response_model=LocationListResponse)
-def get_locations(db: Session = Depends(get_db)):
-    return location_service.get_locations(db)
+def get_locations(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
+    search: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    return location_service.get_locations(
+        db=db,
+        page=page,
+        page_size=page_size,
+        search=search,
+    )
 
 
 # GET LOCATIONS BY DESTINATION

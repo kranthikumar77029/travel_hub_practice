@@ -18,14 +18,27 @@ class VehicleService:
         return self.repository.create(db, data)
 
     # GET ALL VEHICLES
-    def get_vehicles(self, db):
-        total_vehicles = self.repository.count(db)
-        vehicles = self.repository.get_all(db)
 
-        return {
-            "totalVehicles": total_vehicles,
-            "vehicles": vehicles,
-        }
+def get_vehicles(
+    self,
+    db,
+    page=1,
+    page_size=10,
+):
+    result = self.repository.get_paginated_vehicles(
+        db=db,
+        page=page,
+        page_size=page_size,
+    )
+
+    return {
+        "totalVehicles": result["total"],
+        "page": result["page"],
+        "pageSize": result["pageSize"],
+        "totalPages": result["totalPages"],
+        "vehicles": result["records"],
+    }
+
 
     # GET VEHICLE BY ID
     def get_vehicle(self, db, vehicle_id: int):
