@@ -244,5 +244,4 @@ class AuthService:
             "message": "Logged out successfully"
         }
 
-
 auth_service = AuthService()
