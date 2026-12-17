@@ -253,4 +253,18 @@ class BookingService:
         )
 
 
+def update_payment_status(self, db, booking_id, payment_status):
+    booking = self.booking_repository.get_by_id(db, booking_id)
+
+    if not booking:
+        raise HTTPException(
+            status_code=404,
+            detail="Booking not found"
+        )
+
+    return self.booking_repository.update_payment_status(
+        db,
+        booking,
+        payment_status
+    )
 booking_service = BookingService()

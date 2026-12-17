@@ -67,3 +67,6 @@ class BookingListResponse(BaseModel):
     bookings: list[BookingResponse]
 
     model_config = ConfigDict(from_attributes=True)
+
+class BookingPaymentStatusUpdate(BaseModel):
+    payment_status: Literal["pending", "paid", "failed", "refunded"]

@@ -14,6 +14,7 @@ from booking_service.app.schemas.booking import (
 from booking_service.app.services.booking_service import (
     booking_service,
 )
+from booking_service.app.core.internal_auth import verify_internal_service
 
 
 router = APIRouter(
@@ -112,4 +113,31 @@ def cancel_booking(
     return booking_service.cancel_booking(
         db,
         booking_id,
+    )
+
+@router.patch("/internal/{booking_id}/payment-status")
+def update_booking_payment_status(
+    booking_id: int,
+    data: BookingPaymentStatusUpdate,
+    db: Session = Depends(get_db),
+):
+    return booking_service.update_payment_status(
+        db,
+        booking_id,
+        data.payment_status
+    )
+
+@router.patch(
+    "/internal/{booking_id}/payment-status",
+    dependencies=[Depends(verify_internal_service)]
+)
+def update_booking_payment_status(
+    booking_id: int,
+    data: BookingPaymentStatusUpdate,
+    db: Session = Depends(get_db),
+):
+    return booking_service.update_payment_status(
+        db,
+        booking_id,
+        data.payment_status
     )

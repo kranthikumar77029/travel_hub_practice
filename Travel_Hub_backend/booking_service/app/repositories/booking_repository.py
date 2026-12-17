@@ -92,5 +92,12 @@ class BookingRepository:
 
         return True
 
+def update_payment_status(self, db, booking, payment_status):
+    booking.payment_status = payment_status
+
+    db.commit()
+    db.refresh(booking)
+
+    return booking
 
 booking_repository = BookingRepository()
